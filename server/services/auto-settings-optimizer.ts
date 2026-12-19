@@ -1014,7 +1014,7 @@ const NICHE_OPTIMAL_SETTINGS: Record<string, Record<string, any>> = {
   },
   pranks: {
     preferredUploadTime: "14:00-18:00",
-    thumbnailStyle: "reaction-freeze-frame",
+    thumbnailStyle: "key-moment-frame",
     descriptionLength: "short",
     tagStrategy: "viral-hook-tagged",
     commentResponseTone: "playful",
