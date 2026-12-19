@@ -18,7 +18,6 @@ import * as fs from "fs";
 import * as path from "path";
 import { storage } from "../storage";
 import { getOpenAIClient } from "../lib/openai";
-import { generateThumbnailPrompt } from "../ai-engine";
 import { createLogger } from "../lib/logger";
 import { db } from "../db";
 import { channels } from "@shared/schema";
@@ -131,57 +130,19 @@ interface ThumbnailData {
 }
 
 /**
- * Phase 1 — Generate the thumbnail image only (no DB writes, no studioVideoId needed).
- * Runs in PARALLEL with generateSeoPackage so both complete at the same time.
- * Returns null on failure so callers can continue without a thumbnail.
+ * Phase 1 — Thumbnail image for a clip.
+ * AI-generated thumbnail images are retired (thumbnail kill list, Dec 2026):
+ * no-commentary gaming thumbnails must be real in-game frames, chosen for
+ * game-legibility. Until the frame-picker ships this returns null and the
+ * clip keeps the platform's own frame.
  */
 async function generateThumbnailImage(
-  title: string,
-  gameName: string | null | undefined,
-  platform: string,
-  userId: string,
+  _title: string,
+  _gameName: string | null | undefined,
+  _platform: string,
+  _userId: string,
 ): Promise<ThumbnailData | null> {
-  try {
-    const thumbResult = await generateThumbnailPrompt({
-      title,
-      description: "",
-      platform: platform === "shorts" ? "youtube_shorts" : platform,
-      type: "video",
-      gameName: gameName ?? null,
-    }, userId);
-
-    // generateThumbnailPrompt returns a JSON object {prompt, style, imageSize, …}
-    // — extract the prompt string so we don't pass an object to the image API.
-    const thumbnailPromptStr: string =
-      typeof thumbResult === "string"
-        ? thumbResult
-        : ((thumbResult as Record<string, unknown>).prompt as string) ?? "";
-    const imageSizeRaw = (thumbResult as Record<string, unknown>)?.imageSize as string ?? "1536x1024";
-    const VALID_SIZES = ["1024x1024", "1024x1536", "1536x1024", "auto"] as const;
-    type ValidSize = typeof VALID_SIZES[number];
-    const imageSize: ValidSize = (VALID_SIZES as readonly string[]).includes(imageSizeRaw)
-      ? (imageSizeRaw as ValidSize)
-      : "1536x1024";
-
-    if (!thumbnailPromptStr) return null;
-
-    const { generateImageBuffer } = await import("../replit_integrations/image/client");
-    const imageBuffer = await generateImageBuffer(thumbnailPromptStr, imageSize);
-    if (!imageBuffer || imageBuffer.length < 1000) return null;
-
-    const sharp = (await import("sharp")).default;
-    const isVertical = platform === "tiktok" || platform === "shorts";
-    const [thumbW, thumbH] = isVertical ? [1080, 1920] : [1280, 720];
-    const jpegBuffer = await sharp(imageBuffer)
-      .resize(thumbW, thumbH, { fit: "cover", position: "center" })
-      .jpeg({ quality: 85 })
-      .toBuffer();
-
-    return { jpegBuffer, prompt: thumbnailPromptStr, platform };
-  } catch (err: unknown) {
-    logger.warn(`[Packager] Thumbnail image generation failed:`, (err as Error)?.message);
-    return null;
-  }
+  return null;
 }
 
 /**
